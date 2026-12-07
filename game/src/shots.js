@@ -1,0 +1,143 @@
+// shots.js — deterministic screenshot scenes for the entry's pictures.
+// One job: pose the game for a named shot, so a screenshot is a real
+// render of the game's own code, frozen at a readable moment.
+// ?shot=start  kickoff, both teams in formation, countdown showing
+// ?shot=play   mid-match: Crown FC streaming forward, ball at a winger's feet
+// ?shot=goal   the ball crossing the line, GOAL! banner, confetti, crowd up
+// ?shot=end    full time, Crown FC 2–1 up, results panel on screen
+import { CONFIG, TEAMS } from './config.js';
+import { createMatch, kickoff, registerGoal, setPhase } from './world.js';
+import { takeBall } from './physics.js';
+
+function placeForScene(match, positions) {
+  const p = CONFIG.pitch;
+  for (const pl of match.players) {
+    const pos = positions[pl.team][pl.index];
+    // Positions are fractions of the pitch: convert them to pixels.
+    pl.x = p.x + pos[0] * p.w;
+    pl.y = p.y + pos[1] * p.h;
+    pl.faceX = TEAMS[pl.team].attackDir;
+    pl.faceY = pos[2] || 0;
+    pl.hasBall = false;
+  }
+  match.ball.owner = null;
+}
+
+// Positions are [x fraction of pitch, y fraction of pitch, faceY].
+function scenePositions(kind) {
+  if (kind === 'play') {
+    return {
+      home: [
+        [0.06, 0.50, 0],
+        [0.30, 0.22, 0],
+        [0.34, 0.78, 0],
+        [0.58, 0.30, -0.4],
+        [0.66, 0.52, 0],
+      ],
+      away: [
+        [0.94, 0.50, 0],
+        [0.62, 0.60, 0],
+        [0.70, 0.24, 0],
+        [0.46, 0.55, 0],
+        [0.40, 0.80, 0],
+      ],
+    };
+  }
+  if (kind === 'goal') {
+    return {
+      home: [
+        [0.06, 0.50, 0],
+        [0.42, 0.30, 0],
+        [0.46, 0.72, 0],
+        [0.70, 0.34, 0],
+        [0.86, 0.47, 0],
+      ],
+      away: [
+        [0.95, 0.62, 0],
+        [0.78, 0.60, 0],
+        [0.84, 0.28, 0],
+        [0.60, 0.52, 0],
+        [0.55, 0.82, 0],
+      ],
+    };
+  }
+  return null;
+}
+
+export function stageShot(match, shot, seed) {
+  const p = CONFIG.pitch;
+  const fx = (f) => p.x + f * p.w;
+  const fy = (f) => p.y + f * p.h;
+
+  if (shot === 'start') {
+    kickoff(match, 'home');
+    setPhase(match, 'countdown');
+    match.countdown = 3;
+    match.clock = CONFIG.matchSeconds;
+    return match;
+  }
+
+  if (shot === 'play') {
+    const positions = scenePositions('play');
+    placeForScene(match, positions);
+    const winger = match.players.find((pl) => pl.team === 'home' && pl.index === 3);
+    match.ball.x = fx(0.58);
+    match.ball.y = fy(0.30);
+    takeBall(match.ball, winger);
+    match.score = { home: 1, away: 0 };
+    match.shots = { home: 4, away: 2 };
+    match.clock = 74;
+    match.crowdExcite = 0.55;
+    setPhase(match, 'play');
+    return match;
+  }
+
+  if (shot === 'goal') {
+    const positions = scenePositions('goal');
+    placeForScene(match, positions);
+    const striker = match.players.find((pl) => pl.team === 'home' && pl.role === 'striker');
+    match.ball.x = fx(0.985);
+    match.ball.y = fy(0.47);
+    match.ball.vx = 320;
+    match.ball.vy = -20;
+    match.ball.z = 26;
+    match.ball.vz = 40;
+    match.score = { home: 1, away: 1 };
+    match.shots = { home: 6, away: 3 };
+    match.clock = 41;
+    registerGoal(match, 'home', striker);
+    // Keep the banner up: the goal phase just started.
+    match.phaseT = 0.4;
+    return match;
+  }
+
+  if (shot === 'end') {
+    const positions = scenePositions('play');
+    placeForScene(match, positions);
+    match.ball.x = fx(0.5);
+    match.ball.y = fy(0.5);
+    match.score = { home: 2, away: 1 };
+    match.shots = { home: 9, away: 5 };
+    match.clock = 0;
+    match.winner = 'home';
+    match.crowdExcite = 0.8;
+    setPhase(match, 'fulltime');
+    return match;
+  }
+
+  return null; // unknown shot: the caller falls back to normal play
+}
+
+export function parseShot() {
+  const q = new URLSearchParams(window.location.search);
+  const shot = q.get('shot');
+  if (!shot) return null;
+  const seed = Number.parseInt(q.get('seed') || '1', 10) || 1;
+  return { shot, seed };
+}
+
+// Build a fresh match already posed for the shot (used by the page boot).
+export function matchForShot(shot, seed) {
+  const match = createMatch(seed);
+  return stageShot(match, shot, seed) ? match : createMatch(seed);
+}
