@@ -108,6 +108,7 @@ export function kickBall(ball, from, tx, ty, speed, now) {
   ball.looseUntil = now + 0.35;
   ball.lastTouch = from;
   ball.shotStamp = now;
+  ball.shotSpeed = speed; // how hard this kick was: a save/block only counts on a real shot
 }
 
 // A defender's steal: only when close to the carrier and off cooldown.
@@ -183,6 +184,41 @@ export function stepBall(match, dt) {
     if (segDist(prevX, prevY, ball.x, ball.y, pl.x, pl.y) < CONFIG.controlRadius) {
       takeBall(ball, pl);
       return null;
+    }
+  }
+  // An outfielder throws a leg at a fast ball heading for his goal:
+  // a real block. Only inside the defending third, only on genuine
+  // shots, and each defender reads each shot once (per shotStamp),
+  // so a shot is not blocked by a wall of rolls. A block deflects
+  // the ball loose instead of catching it, and counts in match.stats.
+  if (ballSpeed > 420 && ball.shotSpeed >= CONFIG.shootMinSpeed) {
+    const attackingRight = ball.vx > 0;
+    const defendingTeam = attackingRight ? 'away' : 'home';
+    const goalX = attackingRight ? p.x + p.w : p.x;
+    if (Math.abs(ball.x - goalX) < 280) {
+      // Only the defender nearest the ball's path gets to throw a leg:
+      // one read per shot, so blocks stay occasional, not a wall.
+      let blocker = null;
+      let blockerD = Infinity;
+      for (const pl of match.players) {
+        if (pl.team !== defendingTeam || pl.role === 'keeper') continue;
+        if (pl.lastBlockStamp === ball.shotStamp) continue;
+        const d = segDist(prevX, prevY, ball.x, ball.y, pl.x, pl.y);
+        if (d < CONFIG.controlRadius + 6 && d < blockerD) {
+          blocker = pl;
+          blockerD = d;
+        }
+      }
+      if (blocker) {
+        blocker.lastBlockStamp = ball.shotStamp;
+        if (match.rand() < 0.3) {
+          ball.vx = -ball.vx * 0.22 + (match.rand() - 0.5) * 120;
+          ball.vy = (match.rand() - 0.5) * 320;
+          ball.vz = 30;
+          ball.looseUntil = match.time + 0.2;
+          match.stats.blocks += 1;
+        }
+      }
     }
   }
   // Top and bottom touchlines: the ball bounces back into play.

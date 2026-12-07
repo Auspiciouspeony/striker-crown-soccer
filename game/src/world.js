@@ -152,7 +152,7 @@ export function registerGoal(match, teamId, scorer) {
     : CONFIG.pitch.x;
   const goalY = CONFIG.pitch.y + CONFIG.pitch.h / 2;
   const colors = ['#f5c542', '#ffffff', TEAMS[teamId].kit, '#7ec8ff', '#ff8a5c'];
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 200; i++) {
     const a = match.rand() * Math.PI * 2;
     const sp = 60 + match.rand() * 260;
     match.confetti.push({
@@ -163,7 +163,7 @@ export function registerGoal(match, teamId, scorer) {
       life: 1.4 + match.rand() * 1.2,
       age: 0,
       color: colors[i % colors.length],
-      size: 3 + match.rand() * 4,
+      size: 4 + match.rand() * 5,
       spin: match.rand() * 6 - 3,
     });
   }

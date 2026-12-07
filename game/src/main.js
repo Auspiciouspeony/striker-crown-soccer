@@ -32,7 +32,7 @@ const shot = parseShot();
 // ?demo=1 is handy for balance checks and for watching a match play itself.
 const demoMode = new URLSearchParams(window.location.search).get('demo') === '1';
 let match = shot ? matchForShot(shot.shot, shot.seed) : createMatch(20261207);
-match.charge = 0; // human shot-charge 0..1, drawn by the HUD
+match.charge = match.charge || 0; // human shot-charge 0..1, drawn by the HUD; a staged shot may preset it
 let chargeT = 0;
 let controlled = null; // the home player the human drives
 let shotMode = Boolean(shot); // frozen scene: render once, no loop input
@@ -147,6 +147,11 @@ function update(dt) {
   match.phaseT += dt;
   match.crowdExcite = Math.max(0.2, match.crowdExcite - dt * 0.12);
 
+  // Shot mode poses a frozen scene for the screenshots: the settle
+  // frames only age the crowd/confetti, nobody moves or plays, so the
+  // capture matches the staged positions exactly.
+  if (shotMode) return;
+
   if (match.phase === 'title') {
     if (input.wasPressed('enter') || input.mouse.clicked) {
       sounds.click();
@@ -207,8 +212,9 @@ function update(dt) {
   // The keeper's dive can carry him into the ball: let a dive save count.
   const scored = stepBall(match, dt);
   // Count what stopped a fast loose ball: a keeper's hands or a block.
+  // Only on a real shot: a keeper fielding a pass is not a save.
   const newOwner = match.ball.owner;
-  if (!prevOwner && newOwner && prevSpeed > 300) {
+  if (!prevOwner && newOwner && prevSpeed > 300 && match.ball.shotSpeed >= CONFIG.shootMinSpeed) {
     if (newOwner.role === 'keeper') match.stats.saves += 1;
     else match.stats.blocks += 1;
   }
@@ -256,8 +262,10 @@ frame.last = 0;
 // In shot mode the scene is already posed: render a few settled frames
 // (confetti drifts, crowd bounces) and stop, so the capture is stable.
 if (shotMode) {
-  for (let i = 0; i < 24; i++) update(1 / 60);
-  render(ctx, match, match.ball.owner, 1 / 60);
+  for (let i = 0; i < 24; i++) {
+    update(1 / 60);
+    render(ctx, match, match.ball.owner, 1 / 60);
+  }
   window.__gameReady = true;
   document.title = `Striker's Crown — shot ${shot.shot}`;
 } else {

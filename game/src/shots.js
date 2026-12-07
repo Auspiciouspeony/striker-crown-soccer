@@ -26,20 +26,22 @@ function placeForScene(match, positions) {
 // Positions are [x fraction of pitch, y fraction of pitch, faceY].
 function scenePositions(kind) {
   if (kind === 'play') {
+    // The cover shot: Eko (striker) winding up a charged shot on the
+    // edge of the box, two Ember defenders closing in, keeper set.
     return {
       home: [
         [0.06, 0.50, 0],
         [0.30, 0.22, 0],
         [0.34, 0.78, 0],
-        [0.58, 0.30, -0.4],
-        [0.66, 0.52, 0],
+        [0.70, 0.68, 0],
+        [0.80, 0.42, 0],
       ],
       away: [
         [0.94, 0.50, 0],
-        [0.62, 0.60, 0],
+        [0.86, 0.30, 0],
+        [0.88, 0.62, 0],
         [0.70, 0.24, 0],
-        [0.46, 0.55, 0],
-        [0.40, 0.80, 0],
+        [0.62, 0.55, 0],
       ],
     };
   }
@@ -80,14 +82,15 @@ export function stageShot(match, shot, seed) {
   if (shot === 'play') {
     const positions = scenePositions('play');
     placeForScene(match, positions);
-    const winger = match.players.find((pl) => pl.team === 'home' && pl.index === 3);
-    match.ball.x = fx(0.58);
-    match.ball.y = fy(0.30);
-    takeBall(match.ball, winger);
+    const striker = match.players.find((pl) => pl.team === 'home' && pl.role === 'striker');
+    match.ball.x = fx(0.80) + CONFIG.dribbleOffset + 2; // just ahead of Eko's feet
+    match.ball.y = fy(0.42);
+    takeBall(match.ball, striker);
     match.score = { home: 1, away: 0 };
     match.shots = { home: 4, away: 2 };
     match.clock = 74;
-    match.crowdExcite = 0.55;
+    match.crowdExcite = 0.7;
+    match.charge = 0.85; // Eko is winding up: the gold charge bar shows
     setPhase(match, 'play');
     return match;
   }
@@ -96,7 +99,7 @@ export function stageShot(match, shot, seed) {
     const positions = scenePositions('goal');
     placeForScene(match, positions);
     const striker = match.players.find((pl) => pl.team === 'home' && pl.role === 'striker');
-    match.ball.x = fx(0.985);
+    match.ball.x = fx(1.005); // deep in the net, past the line
     match.ball.y = fy(0.47);
     match.ball.vx = 320;
     match.ball.vy = -20;
@@ -107,7 +110,7 @@ export function stageShot(match, shot, seed) {
     match.clock = 41;
     registerGoal(match, 'home', striker);
     // Keep the banner up: the goal phase just started.
-    match.phaseT = 0.4;
+    match.phaseT = 0.6;
     return match;
   }
 
@@ -118,6 +121,7 @@ export function stageShot(match, shot, seed) {
     match.ball.y = fy(0.5);
     match.score = { home: 2, away: 1 };
     match.shots = { home: 9, away: 5 };
+    match.stats = { saves: 4, blocks: 2 }; // a real 9-5 match has stops, not zeroes
     match.clock = 0;
     match.winner = 'home';
     match.crowdExcite = 0.8;

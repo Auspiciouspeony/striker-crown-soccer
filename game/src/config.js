@@ -19,8 +19,8 @@ export const CONFIG = {
   countdownSeconds: 3,
 
   // Players.
-  playerRadius: 13,
-  ballRadius: 7,
+  playerRadius: 15,
+  ballRadius: 8.5,
   walkSpeed: 168,
   sprintSpeed: 238,
   dribbleSpeedFactor: 0.82, // dribbling the ball is slower than running free

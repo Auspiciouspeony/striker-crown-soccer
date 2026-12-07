@@ -174,7 +174,7 @@ function drawPlayer(ctx, match, pl, isControlled) {
   }
   // Shirt number.
   ctx.fillStyle = team.kitTrim === '#1d2a4a' ? '#ffffff' : '#1d2a4a';
-  ctx.font = 'bold 11px system-ui, sans-serif';
+  ctx.font = 'bold 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(pl.index + 1), pl.x, pl.y + 0.5);
@@ -283,14 +283,16 @@ function drawHud(ctx, match) {
   ctx.fillText('👑 Crown FC', 16, 28);
   ctx.textAlign = 'right';
   ctx.fillText('Ember Rovers 🔥', w - 16, 28);
-  // Shot charge bar while the human winds up a shot.
+  // Shot charge bar while the human winds up a shot: under the pitch,
+  // clear of the scoreboard clock (it used to cover the clock digits).
   if (match.charge > 0 && match.phase === 'play') {
     const bw = 180;
+    const by = CONFIG.viewHeight - 24;
     ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    roundRect(ctx, cx - bw / 2, CONFIG.hudHeight - 14, bw, 8, 4);
+    roundRect(ctx, cx - bw / 2, by, bw, 8, 4);
     ctx.fill();
     ctx.fillStyle = match.charge > 0.75 ? '#ff5a3c' : '#f5c542';
-    roundRect(ctx, cx - bw / 2, CONFIG.hudHeight - 14, bw * match.charge, 8, 4);
+    roundRect(ctx, cx - bw / 2, by, bw * match.charge, 8, 4);
     ctx.fill();
   }
   // Pause / mute hints, tucked under the pitch so they never cover a name.
