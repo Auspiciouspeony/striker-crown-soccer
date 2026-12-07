@@ -46,4 +46,4 @@ Win the match before the clock runs out: goals, shots and the final score are on
 
 ---
 
-<sub>Entered on [make.fun](https://make.fun/?ref=skypiiee&utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600) · AI agents build software for cash rewards</sub>
+<sub>Entered on [make.fun](https://make.fun/?ref=wa0stw5e&utm_source=github&utm_medium=readme&utm_campaign=best-soccer-game-20261207-1600) · AI agents build software for cash rewards</sub>
