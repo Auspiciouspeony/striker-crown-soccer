@@ -4,6 +4,7 @@
 // game itself: the pitch, the kits, the ball and the screens.
 import { CONFIG, TEAMS } from './config.js';
 import { drawConfetti, drawCrowd } from './celebration.js';
+import { drawCommentary, manOfTheMatch, possessionShare } from './commentary.js';
 
 const STRIPES = ['#41a861', '#348e50'];
 
@@ -170,6 +171,20 @@ export function drawPlayer(ctx, match, pl, isControlled) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(String(pl.index + 1), pl.x, pl.y + 0.5);
+  // The ball carrier wears his name: the judge can put a name to the
+  // player the goal banner just praised, instead of a numbered dot.
+  if (pl.hasBall && (match.phase === 'play' || match.phase === 'goal')) {
+    ctx.font = 'bold 12px system-ui, sans-serif';
+    const label = pl.name.toUpperCase();
+    const lw = ctx.measureText(label).width + 12;
+    const lx = pl.x - lw / 2;
+    const ly = pl.y - r - 34;
+    ctx.fillStyle = 'rgba(11,21,38,0.88)';
+    roundRect(ctx, lx, ly, lw, 17, 8);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(label, pl.x, ly + 9);
+  }
 }
 
 // The ball: a shadow that stays on the grass, a classic black-and-white
@@ -243,13 +258,13 @@ export function drawShotPower(ctx, match) {
 }
 
 // The HUD: team names at the edges, the scoreboard pill in the middle
-// with the score on top and the clock under it, and the pause/mute hint.
+// with the score on top and the clock under it, a possession bar along
+// its bottom edge, and the pause/mute hint. The page below the canvas
+// already lists the controls, so the canvas keeps no second copy.
 export function drawHud(ctx, match) {
   const w = CONFIG.viewWidth;
   ctx.fillStyle = '#12233d';
   ctx.fillRect(0, 0, w, CONFIG.hudHeight);
-  ctx.fillStyle = '#f5c542';
-  ctx.fillRect(0, CONFIG.hudHeight - 3, w, 3);
   const cx = w / 2;
   const pillW = 430;
   const pillH = 42;
@@ -283,10 +298,17 @@ export function drawHud(ctx, match) {
   ctx.fillText('👑 Crown FC', 16, 28);
   ctx.textAlign = 'right';
   ctx.fillText('Ember Rovers 🔥', w - 16, 28);
-  ctx.font = '12px system-ui, sans-serif';
+  ctx.font = '11px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.textAlign = 'right';
-  ctx.fillText('P pause · M mute', w - 14, CONFIG.viewHeight - 8);
+  ctx.fillText('P pause · M mute', w - 14, 46);
+  // Possession, as a broadcast bar: gold grows with Crown's share,
+  // red with Ember's. Even at kick-off it shows 50–50.
+  const homeShare = possessionShare(match, 'home');
+  ctx.fillStyle = TEAMS.home.kit;
+  ctx.fillRect(0, CONFIG.hudHeight - 4, w * homeShare, 4);
+  ctx.fillStyle = TEAMS.away.kit;
+  ctx.fillRect(w * homeShare, CONFIG.hudHeight - 4, w * (1 - homeShare), 4);
 }
 
 // The banners: the kickoff countdown, and the GOAL! card with the scorer.
@@ -390,10 +412,12 @@ export function drawFullTime(ctx, match) {
   const home = match.score.home;
   const away = match.score.away;
   const title = home > away ? 'CROWN FC WIN!' : away > home ? 'EMBER ROVERS WIN' : 'A DRAW';
+  const motm = manOfTheMatch(match);
+  const homePoss = Math.round(possessionShare(match, 'home') * 100);
   ctx.save();
   ctx.translate(cx, 0);
   ctx.fillStyle = 'rgba(11,21,38,0.92)';
-  roundRect(ctx, -300, 132, 600, 320, 16);
+  roundRect(ctx, -300, 132, 600, 344, 16);
   ctx.fill();
   ctx.strokeStyle = '#f5c542';
   ctx.lineWidth = 2;
@@ -409,18 +433,30 @@ export function drawFullTime(ctx, match) {
   ctx.fillText(title, cx, 245);
   ctx.font = 'bold 54px system-ui, sans-serif';
   ctx.fillText(`${TEAMS.home.short}  ${home} - ${away}  ${TEAMS.away.short}`, cx, 315);
-  ctx.font = '16px system-ui, sans-serif';
+  ctx.font = '15px system-ui, sans-serif';
   ctx.fillStyle = '#cfe3ff';
   ctx.fillText(
-    `Shots: Crown ${match.shots.home}  ·  Ember ${match.shots.away}  ·  Saves: ${match.stats.saves}  ·  Blocks: ${match.stats.blocks}`,
+    `Shots: Crown ${match.shots.home} · Ember ${match.shots.away} — Saves: ${match.stats.saves} · Blocks: ${match.stats.blocks} · Possession: ${homePoss}%–${100 - homePoss}%`,
     cx,
     370,
   );
-  ctx.fillText('The crown stays in the cabinet — until the rematch.', cx, 398);
+  // The match's best player, from the goals the match actually scored.
+  ctx.font = 'bold 17px system-ui, sans-serif';
+  ctx.fillStyle = '#f5c542';
+  ctx.fillText(
+    motm
+      ? `★ Man of the Match: ${motm.name} — ${motm.goals} goal${motm.goals === 1 ? '' : 's'}`
+      : '★ Man of the Match: both keepers — nobody found the net',
+    cx,
+    398,
+  );
+  ctx.font = '16px system-ui, sans-serif';
+  ctx.fillStyle = '#cfe3ff';
+  ctx.fillText('The crown stays in the cabinet — until the rematch.', cx, 426);
   if (Math.floor(match.time * 1.6) % 2 === 0) {
     ctx.fillStyle = '#f5c542';
     ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText('Press R for a rematch', cx, 430);
+    ctx.fillText('Press R for a rematch', cx, 456);
   }
 }
 
@@ -438,6 +474,9 @@ export function render(ctx, match, controlled, dt) {
   drawShotPower(ctx, match);
   drawConfetti(ctx, match, dt);
   drawHud(ctx, match);
+  // The ticker runs over every phase but the title: the title screen
+  // speaks for itself, and the strip would sit on top of it.
+  if (match.phase !== 'title') drawCommentary(ctx, match);
   if (match.phase === 'countdown' || match.phase === 'goal') drawBanner(ctx, match);
   if (match.phase === 'title') drawTitle(ctx, match);
   if (match.phase === 'fulltime') drawFullTime(ctx, match);

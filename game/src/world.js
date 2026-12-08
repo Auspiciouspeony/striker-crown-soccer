@@ -73,6 +73,11 @@ export function createMatch(seed = 20261207) {
     score: { home: 0, away: 0 },
     shots: { home: 0, away: 0 },
     stats: { saves: 0, blocks: 0 }, // keeper saves and outfield blocks of fast balls
+    goals: [], // every goal, in order: { team, scorer } — the man of the match reads this
+    possession: { home: 0, away: 0 }, // seconds each team has held the ball (open play only)
+    commentary: null, // the ticker's latest line: { text, at } — commentary.js writes it
+    commentaryCount: 0, // lines pushed so far: picks the next variant, never the RNG
+    _narratedShot: null, // shotStamp of the last kick the commentary already called
     clock: CONFIG.matchSeconds, // seconds remaining
     time: 0, // seconds elapsed (drives cooldowns and animations)
     protectUntil: 0, // no tackles before this match time (after kickoffs)
@@ -143,6 +148,7 @@ export function registerGoal(match, teamId, scorer) {
   match.score[teamId] += 1;
   match.goalTeam = teamId;
   match.goalScorer = scorer;
+  match.goals.push({ team: teamId, scorer });
   match.crowdExcite = 1;
   match.ball.owner = null;
   match.ball.vx = 0;

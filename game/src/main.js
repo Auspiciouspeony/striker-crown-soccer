@@ -18,6 +18,15 @@ import {
   tryTackle,
 } from './physics.js';
 import { matchForShot, parseShot } from './shots.js';
+import {
+  commentaryForBlock,
+  commentaryForFullTime,
+  commentaryForGoal,
+  commentaryForKickoff,
+  commentaryForSave,
+  commentaryForShot,
+  recordPossession,
+} from './commentary.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -56,10 +65,16 @@ function startMatch() {
   kickoff(match, 'home');
   match.score = { home: 0, away: 0 };
   match.shots = { home: 0, away: 0 };
+  match.goals = [];
+  match.possession = { home: 0, away: 0 };
+  match.commentary = null;
+  match.commentaryCount = 0;
+  match._narratedShot = null;
   match.clock = CONFIG.matchSeconds;
   match.time = 0;
   match.winner = null;
   setPhase(match, 'countdown');
+  commentaryForKickoff(match, 'home');
   sounds.resume();
   sounds.whistlePeep();
 }
@@ -73,6 +88,7 @@ function endMatch() {
         ? 'away'
         : 'draw';
   setPhase(match, 'fulltime');
+  commentaryForFullTime(match);
   sounds.whistleFullTime();
 }
 
@@ -92,6 +108,8 @@ function humanShoot(pl, power) {
   const speed = CONFIG.shootMinSpeed + (CONFIG.shootMaxSpeed - CONFIG.shootMinSpeed) * power;
   match.shots.home += 1;
   kickBall(match.ball, pl, tx, ty, speed, match.time);
+  commentaryForShot(match, pl);
+  match._narratedShot = match.ball.shotStamp; // the ticker already called this one
   pl.kickCooldownUntil = match.time + 0.5;
   sounds.kick(0.4 + power * 0.6);
 }
@@ -174,6 +192,7 @@ function update(dt) {
       const conceding = match.goalTeam === 'home' ? 'away' : 'home';
       kickoff(match, conceding);
       setPhase(match, 'countdown');
+      commentaryForKickoff(match, conceding);
     }
     return;
   }
@@ -193,6 +212,7 @@ function update(dt) {
     endMatch();
     return;
   }
+  recordPossession(match, dt);
 
   if (!demoMode) stepHuman(dt);
   for (const pl of match.players) {
@@ -215,13 +235,40 @@ function update(dt) {
   // Only on a real shot: a keeper fielding a pass is not a save.
   const newOwner = match.ball.owner;
   if (!prevOwner && newOwner && prevSpeed > 300 && match.ball.shotSpeed >= CONFIG.shootMinSpeed) {
-    if (newOwner.role === 'keeper') match.stats.saves += 1;
-    else match.stats.blocks += 1;
+    if (newOwner.role === 'keeper') {
+      match.stats.saves += 1;
+      commentaryForSave(match, newOwner);
+    } else {
+      match.stats.blocks += 1;
+      commentaryForBlock(match, newOwner);
+    }
+  }
+  // An AI shot is away: the ticker calls it. A kick only counts as a
+  // shot when it is hard and from inside the attacking third — a
+  // keeper's clearance (hard, but from his own line, by a keeper) and
+  // a pass (too soft) both fail those tests. The human's own shots
+  // are narrated in humanShoot instead. The ball's velocity is read
+  // after stepBall, when a keeper may already have smothered it to a
+  // standstill, so direction is judged from the shooter, not the ball.
+  if (
+    match.ball.shotStamp !== match._narratedShot &&
+    match.ball.shotSpeed >= CONFIG.shootMinSpeed &&
+    match.ball.lastTouch &&
+    match.ball.lastTouch.role !== 'keeper'
+  ) {
+    const shooter = match.ball.lastTouch;
+    const goalX =
+      CONFIG.pitch.x + (shooter.team === 'home' ? CONFIG.pitch.w : 0);
+    if (Math.abs(match.ball.x - goalX) < 420) {
+      commentaryForShot(match, shooter);
+      match._narratedShot = match.ball.shotStamp;
+    }
   }
   if (scored) {
     const scorer = match.ball.lastTouch;
     sounds.goal();
     registerGoal(match, scored, scorer);
+    commentaryForGoal(match, scorer, scored);
   } else if (match.ball.owner) {
     // A carrier who walks the ball over the line scores too.
     const p = CONFIG.pitch;
@@ -229,11 +276,15 @@ function update(dt) {
     const mouthBottom = p.y + p.h / 2 + CONFIG.goalMouth / 2;
     const inMouth = match.ball.y > mouthTop && match.ball.y < mouthBottom;
     if (inMouth && match.ball.x > p.x + p.w + 2) {
+      const scorer = match.ball.owner;
       sounds.goal();
-      registerGoal(match, 'home', match.ball.owner);
+      registerGoal(match, 'home', scorer);
+      commentaryForGoal(match, scorer, 'home');
     } else if (inMouth && match.ball.x < p.x - 2) {
+      const scorer = match.ball.owner;
       sounds.goal();
-      registerGoal(match, 'away', match.ball.owner);
+      registerGoal(match, 'away', scorer);
+      commentaryForGoal(match, scorer, 'away');
     }
   }
 }

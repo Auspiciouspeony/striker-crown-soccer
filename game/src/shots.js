@@ -8,6 +8,7 @@
 // ?shot=end    full time, Crown FC 2–1 up, results card on screen
 import { CONFIG, TEAMS } from './config.js';
 import { createMatch, kickoff, registerGoal, setPhase } from './world.js';
+import { commentaryForFullTime, commentaryForGoal, commentaryForKickoff, commentaryForShot } from './commentary.js';
 
 function placeForScene(match, positions) {
   const p = CONFIG.pitch;
@@ -77,6 +78,8 @@ export function stageShot(match, shot, seed) {
     setPhase(match, 'countdown');
     match.countdown = 3;
     match.clock = CONFIG.matchSeconds;
+    match.possession = { home: 0, away: 0 }; // nobody has held the ball yet: 50–50
+    commentaryForKickoff(match, 'home');
     return match;
   }
 
@@ -97,7 +100,11 @@ export function stageShot(match, shot, seed) {
     match.shots = { home: 4, away: 2 };
     match.clock = 74;
     match.crowdExcite = 0.9;
+    match.possession = { home: 32, away: 26 }; // Crown edging the ball, 55–45
     setPhase(match, 'play');
+    // The ticker names the shooter, so the cover shot says who is shooting.
+    const eko = match.players.find((pl) => pl.name === 'Eko');
+    commentaryForShot(match, eko);
     return match;
   }
 
@@ -114,7 +121,9 @@ export function stageShot(match, shot, seed) {
     match.score = { home: 1, away: 1 };
     match.shots = { home: 6, away: 3 };
     match.clock = 41;
+    match.possession = { home: 20, away: 18 };
     registerGoal(match, 'home', striker);
+    commentaryForGoal(match, striker, 'home');
     // Keep the banner up: the goal phase just started.
     match.phaseT = 0.6;
     return match;
@@ -131,7 +140,18 @@ export function stageShot(match, shot, seed) {
     match.clock = 0;
     match.winner = 'home';
     match.crowdExcite = 0.8;
+    match.possession = { home: 58, away: 42 };
+    // The goals behind the 2–1: Eko twice, Joko once — the card's
+    // Man of the Match reads them, so Eko takes it with 2 goals.
+    const eko = match.players.find((pl) => pl.name === 'Eko');
+    const joko = match.players.find((pl) => pl.name === 'Joko');
+    match.goals = [
+      { team: 'home', scorer: eko },
+      { team: 'away', scorer: joko },
+      { team: 'home', scorer: eko },
+    ];
     setPhase(match, 'fulltime');
+    commentaryForFullTime(match);
     return match;
   }
 
