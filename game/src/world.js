@@ -2,6 +2,7 @@
 // One job: build a fresh match and run kickoffs, goals and full time.
 import { CONFIG, TEAMS, FORMATION, PLAYER_NAMES } from './config.js';
 import { mulberry32 } from './random.js';
+import { burstGoalConfetti } from './celebration.js';
 
 export function makePlayer(teamId, index, x, y) {
   return {
@@ -147,26 +148,7 @@ export function registerGoal(match, teamId, scorer) {
   match.ball.vx = 0;
   match.ball.vy = 0;
   // Confetti bursts from the goal that was just scored.
-  const goalX = TEAMS[teamId].attackDir === 1
-    ? CONFIG.pitch.x + CONFIG.pitch.w
-    : CONFIG.pitch.x;
-  const goalY = CONFIG.pitch.y + CONFIG.pitch.h / 2;
-  const colors = ['#f5c542', '#ffffff', TEAMS[teamId].kit, '#7ec8ff', '#ff8a5c'];
-  for (let i = 0; i < 200; i++) {
-    const a = match.rand() * Math.PI * 2;
-    const sp = 60 + match.rand() * 260;
-    match.confetti.push({
-      x: goalX,
-      y: goalY,
-      vx: Math.cos(a) * sp,
-      vy: Math.sin(a) * sp - 80,
-      life: 1.4 + match.rand() * 1.2,
-      age: 0,
-      color: colors[i % colors.length],
-      size: 4 + match.rand() * 5,
-      spin: match.rand() * 6 - 3,
-    });
-  }
+  burstGoalConfetti(match, teamId);
   setPhase(match, 'goal');
 }
 

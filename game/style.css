@@ -21,6 +21,8 @@ body {
 }
 
 canvas {
+  /* The canvas is 960x640 inside; shown at its own size so the whole
+     stage — pitch plus the controls hint — fits a 720p-high window. */
   width: min(960px, 96vw);
   height: auto;
   border-radius: 12px;
@@ -30,7 +32,7 @@ canvas {
 
 .hint {
   margin: 0;
-  font-size: 13px;
-  color: rgba(219, 231, 255, 0.65);
+  font-size: 14px;
+  color: rgba(219, 231, 255, 0.75);
   text-align: center;
 }

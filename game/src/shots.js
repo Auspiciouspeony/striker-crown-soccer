@@ -2,12 +2,12 @@
 // One job: pose the game for a named shot, so a screenshot is a real
 // render of the game's own code, frozen at a readable moment.
 // ?shot=start  kickoff, both teams in formation, countdown showing
-// ?shot=play   mid-match: Crown FC streaming forward, ball at a winger's feet
+// ?shot=play   mid-match: Eko's rising shot flying at the Ember goal,
+//              the keeper diving across, defenders closing in
 // ?shot=goal   the ball crossing the line, GOAL! banner, confetti, crowd up
-// ?shot=end    full time, Crown FC 2–1 up, results panel on screen
+// ?shot=end    full time, Crown FC 2–1 up, results card on screen
 import { CONFIG, TEAMS } from './config.js';
 import { createMatch, kickoff, registerGoal, setPhase } from './world.js';
-import { takeBall } from './physics.js';
 
 function placeForScene(match, positions) {
   const p = CONFIG.pitch;
@@ -26,22 +26,23 @@ function placeForScene(match, positions) {
 // Positions are [x fraction of pitch, y fraction of pitch, faceY].
 function scenePositions(kind) {
   if (kind === 'play') {
-    // The cover shot: Eko (striker) winding up a charged shot on the
-    // edge of the box, two Ember defenders closing in, keeper set.
+    // The cover shot: Eko has just released a rising shot at the Ember
+    // goal — the ball is in the air with a trail, the keeper is diving
+    // across its line, two defenders are closing, Crown stream forward.
     return {
       home: [
         [0.06, 0.50, 0],
         [0.30, 0.22, 0],
         [0.34, 0.78, 0],
-        [0.70, 0.68, 0],
-        [0.80, 0.42, 0],
+        [0.68, 0.66, 0],
+        [0.78, 0.40, 0],
       ],
       away: [
-        [0.94, 0.50, 0],
-        [0.86, 0.30, 0],
-        [0.88, 0.62, 0],
-        [0.70, 0.24, 0],
-        [0.62, 0.55, 0],
+        [0.91, 0.47, 0],
+        [0.86, 0.28, 0],
+        [0.88, 0.64, 0],
+        [0.68, 0.22, 0],
+        [0.60, 0.55, 0],
       ],
     };
   }
@@ -82,15 +83,20 @@ export function stageShot(match, shot, seed) {
   if (shot === 'play') {
     const positions = scenePositions('play');
     placeForScene(match, positions);
-    const striker = match.players.find((pl) => pl.team === 'home' && pl.role === 'striker');
-    match.ball.x = fx(0.80) + CONFIG.dribbleOffset + 2; // just ahead of Eko's feet
-    match.ball.y = fy(0.42);
-    takeBall(match.ball, striker);
+    // The shot itself: loose, rising, flying at the right-hand goal with
+    // a trail, so the ball reads at speed in a still picture.
+    match.ball.x = fx(0.88);
+    match.ball.y = fy(0.44);
+    match.ball.vx = 720;
+    match.ball.vy = -30;
+    match.ball.z = 34;
+    match.ball.vz = 40;
+    match.ball.shotStamp = 1;
+    match.ball.shotSpeed = 720;
     match.score = { home: 1, away: 0 };
     match.shots = { home: 4, away: 2 };
     match.clock = 74;
-    match.crowdExcite = 0.7;
-    match.charge = 0.85; // Eko is winding up: the gold charge bar shows
+    match.crowdExcite = 0.9;
     setPhase(match, 'play');
     return match;
   }

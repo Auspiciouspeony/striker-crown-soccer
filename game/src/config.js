@@ -19,8 +19,8 @@ export const CONFIG = {
   countdownSeconds: 3,
 
   // Players.
-  playerRadius: 15,
-  ballRadius: 8.5,
+  playerRadius: 17,
+  ballRadius: 10,
   walkSpeed: 168,
   sprintSpeed: 238,
   dribbleSpeedFactor: 0.82, // dribbling the ball is slower than running free
@@ -48,7 +48,7 @@ export const CONFIG = {
   pressRadius: 220, // opponents inside this of the carrier press
 
   // Crowd.
-  crowdCount: 96,
+  crowdCount: 150,
 };
 
 // The two teams. Original names, original kits.
@@ -59,6 +59,7 @@ export const TEAMS = {
     short: 'CRO',
     kit: '#f5c542', // gold shirts
     kitTrim: '#1d2a4a', // navy trim
+    keeperKit: '#2f9e44', // keepers wear their own colour
     shorts: '#1d2a4a',
     socks: '#f5c542',
     attackDir: 1, // attacks the right-hand goal
@@ -70,6 +71,7 @@ export const TEAMS = {
     short: 'EMB',
     kit: '#d8402e', // ember red shirts
     kitTrim: '#f2ede4',
+    keeperKit: '#f08c00', // keepers wear their own colour
     shorts: '#f2ede4',
     socks: '#d8402e',
     attackDir: -1, // attacks the left-hand goal

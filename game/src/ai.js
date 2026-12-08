@@ -4,18 +4,6 @@ import { CONFIG, TEAMS } from './config.js';
 import { formationSpot } from './world.js';
 import { clamp, dist, kickBall, movePlayer, takeBall, tryTackle } from './physics.js';
 
-function goalCentre(teamId) {
-  const p = CONFIG.pitch;
-  const x = TEAMS[teamId].attackDir === 1 ? p.x + p.w : p.x;
-  return { x, y: p.y + p.h / 2 };
-}
-
-function ownGoalCentre(teamId) {
-  const p = CONFIG.pitch;
-  const x = TEAMS[teamId].attackDir === 1 ? p.x : p.x + p.w;
-  return { x, y: p.y + p.h / 2 };
-}
-
 // The best pass target for `carrier`: a teammate ahead of the ball with
 // the clearest lane. Returns null when nobody is worth passing to.
 export function bestPassTarget(match, carrier) {
@@ -63,6 +51,31 @@ export function shootAtGoal(match, shooter) {
   match.shots[shooter.team] += 1;
   kickBall(match.ball, shooter, goal.x, ty, speed, match.time);
   shooter.kickCooldownUntil = match.time + 0.5;
+}
+
+// Press the carrier: the second-nearest defender closes down when the
+// ball is in our half, and throws a tackle when he gets close enough.
+// Returns true when the press took this player's frame.
+export function pressCarrier(match, pl, carrier, dt) {
+  const p = CONFIG.pitch;
+  const dCarrier = dist(pl.x, pl.y, carrier.x, carrier.y);
+  const carrierInOurHalf = (carrier.x - (p.x + p.w / 2)) * TEAMS[pl.team].attackDir < 0;
+  if (dCarrier >= CONFIG.pressRadius || !carrierInOurHalf) return false;
+  movePlayer(pl, carrier.x - pl.x, carrier.y - pl.y, dt, dCarrier > 130);
+  if (dCarrier < CONFIG.controlRadius + 6) tryTackle(match, pl, carrier);
+  return true;
+}
+
+function goalCentre(teamId) {
+  const p = CONFIG.pitch;
+  const x = TEAMS[teamId].attackDir === 1 ? p.x + p.w : p.x;
+  return { x, y: p.y + p.h / 2 };
+}
+
+function ownGoalCentre(teamId) {
+  const p = CONFIG.pitch;
+  const x = TEAMS[teamId].attackDir === 1 ? p.x : p.x + p.w;
+  return { x, y: p.y + p.h / 2 };
 }
 
 // One AI-controlled player for one frame.
@@ -188,15 +201,7 @@ export function stepAiPlayer(match, pl, dt, humanControlled) {
     return;
   }
   // Second-nearest presses when the carrier is inside our half.
-  if (carrier && carrier.team !== pl.team) {
-    const dCarrier = dist(pl.x, pl.y, carrier.x, carrier.y);
-    const carrierInOurHalf = (carrier.x - (p.x + p.w / 2)) * TEAMS[pl.team].attackDir < 0;
-    if (dCarrier < CONFIG.pressRadius && carrierInOurHalf) {
-      movePlayer(pl, carrier.x - pl.x, carrier.y - pl.y, dt, dCarrier > 130);
-      if (dCarrier < CONFIG.controlRadius + 6) tryTackle(match, pl, carrier);
-      return;
-    }
-  }
+  if (carrier && carrier.team !== pl.team && pressCarrier(match, pl, carrier, dt)) return;
   // Otherwise hold the formation spot, drifting with the ball.
   const spot = formationSpot(pl.team, pl.index, ball.x);
   const dx = spot.x - pl.x;
